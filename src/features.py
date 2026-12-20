@@ -80,27 +80,45 @@ def residual_encoding(keys, resid, p0, fold, hist_mask, k, name):
     return pd.DataFrame(cols)
 
 
-def player_encodings(d, y, p0, fold, hist_mask, players):
-    """History features. y is the label index (ignored where hist_mask is False)."""
-    resid = np.zeros((len(d), len(LABELS)))
+def residuals(y, p0, hist_mask):
+    resid = np.zeros_like(p0)
     r = np.where(hist_mask)[0]
     resid[r, y[r]] = 1
     resid[r] -= p0[r]
-    style = players.bowl_style.reindex(d.bowler_id).values
-    hand = players.bat_hand.reindex(d.batter_id).values
-    S = pd.Series
-    bat, bwl = S(d.batter_id.values), S(d.bowler_id.values)
-    spin = S(np.where(S(style).isin(["left_arm_spin", "leg_spin", "off_spin"]), "s", "p"))
-    prev = S(d.prev_ball.values)
-    specs = [
-        ("batE", bat, 60), ("bowlE", bwl, 60),
-        ("batSeasonE", bat + "_" + S(d.season.values).astype(str), 60),
-        ("bowlSeasonE", bwl + "_" + S(d.season.values).astype(str), 60),
-        ("batTypeE", bat + "_" + spin, 60),
-        ("bowlHandE", bwl + "_" + S(hand), 60),
-        ("bowlPrevE", bwl + "_" + prev, 40),
-        ("batPrevE", bat + "_" + prev, 40),
-        ("pairE", bat + "_" + bwl, 20),
-        ("venueE", S(d.venue_id.values), 200),
-    ]
-    return pd.concat([residual_encoding(k, resid, p0, fold, hist_mask, w, nm) for nm, k, w in specs], axis=1)
+    return resid
+
+
+def _join(d, *cols):
+    """Composite key that stays missing when any part is missing."""
+    k = pd.Series(d[cols[0]].values, dtype=object)
+    for c in cols[1:]:
+        k = k + "_" + pd.Series(d[c].values).astype("string").astype(object)
+    return k
+
+
+def key_frame(d, players):
+    k = d[["batter_id", "bowler_id", "non_striker_id", "season", "field_plan", "prev_ball", "venue_id"]].reset_index(drop=True).copy()
+    k["style"] = players.bowl_style.reindex(d.bowler_id).values
+    k["spin"] = np.where(k["style"].isin(["left_arm_spin", "leg_spin", "off_spin"]), "s", "p")
+    k["hand"] = players.bat_hand.reindex(d.batter_id).values
+    k["role"] = players.role.reindex(d.batter_id).values
+    k["settled"] = pd.cut(d.batter_balls, [-1, 3, 10, 20, 999]).cat.codes.values
+    return k
+
+
+# single stage: every encoding is measured against the player-free expectation p0.
+# (Chaining stages leaks: second stage expectations would contain the row's own label.)
+CORE = [("batE", ("batter_id",), 60), ("bowlE", ("bowler_id",), 60),
+        ("batSeasonE", ("batter_id", "season"), 60), ("bowlSeasonE", ("bowler_id", "season"), 60),
+        ("batTypeE", ("batter_id", "spin"), 60), ("bowlHandE", ("bowler_id", "hand"), 60),
+        ("bowlPrevE", ("bowler_id", "prev_ball"), 40), ("batPrevE", ("batter_id", "prev_ball"), 40),
+        ("pairE", ("batter_id", "bowler_id"), 20), ("venueE", ("venue_id",), 200)]
+MATCHUP = [("batStyleE", ("batter_id", "style"), 40), ("batPlanE", ("batter_id", "field_plan"), 40),
+           ("batSettledE", ("batter_id", "settled"), 40), ("bowlRoleE", ("bowler_id", "role"), 60),
+           ("batStylePlanE", ("batter_id", "style", "field_plan"), 25)]
+
+
+def encode(specs, d, y, p, fold, hist_mask, players):
+    """Player history features: shrunk residuals against the expectation p."""
+    resid, k = residuals(y, p, hist_mask), key_frame(d, players)
+    return pd.concat([residual_encoding(_join(k, *c), resid, p, fold, hist_mask, w, nm) for nm, c, w in specs], axis=1)

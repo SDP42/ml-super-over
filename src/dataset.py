@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from data import L2I, load
-from features import base_features, player_encodings
+from features import base_features
 from reconstruct import reconstruct
 
 VAL_SEASON = 2025

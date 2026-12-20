@@ -1,6 +1,8 @@
 """LightGBM with leak-free player history. Usage: python src/train_gbm.py [cv|full] [n_folds_to_run]"""
+import subprocess
 import sys
 import time
+from pathlib import Path
 
 import lightgbm as lgb
 import numpy as np
@@ -8,7 +10,7 @@ import pandas as pd
 
 from data import ART, LABELS
 from dataset import assemble, inner_folds
-from features import player_encodings
+from features import CORE, MATCHUP, encode
 from metric import honest_score, macro_f1
 
 P0 = dict(objective="multiclass", num_class=7, learning_rate=0.08, num_leaves=31, min_data_in_leaf=200,
@@ -27,6 +29,16 @@ def context_oof(X, y, tr, te, fold):
     return p
 
 
+def mixed_block(*args):
+    """Run mixed.py in its own process: LightGBM and PyTorch deadlock when sharing one on macOS."""
+    a, b = ART / "mixed_in.pkl", ART / "mixed_out.pkl"
+    pd.to_pickle(args, a)
+    subprocess.run([sys.executable, "-W", "ignore", str(Path(__file__).with_name("mixed.py")), str(a), str(b)], check=True)
+    out = pd.read_pickle(b)
+    a.unlink(), b.unlink()
+    return out
+
+
 def build(val_fold):
     """Full feature table, cached on disk because both model families use it."""
     ART.mkdir(exist_ok=True)
@@ -36,7 +48,9 @@ def build(val_fold):
     d, X, y, tr, te, players = assemble(val_fold)
     fold = inner_folds(d.group)
     p0 = context_oof(X, y, tr, te, fold)
-    out = d, X.join(player_encodings(d, y, p0, fold, tr, players)), y, tr, te, p0
+    X = pd.concat([X, encode(CORE + MATCHUP, d, y, p0, fold, tr, players),
+                   mixed_block(d, y, p0, fold, tr, players)], axis=1)
+    out = d, X, y, tr, te, p0
     pd.to_pickle(out, f)
     return out
 
