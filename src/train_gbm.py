@@ -1,0 +1,66 @@
+"""LightGBM with leak-free player history. Usage: python src/train_gbm.py [cv|full] [n_folds_to_run]"""
+import sys
+import time
+
+import lightgbm as lgb
+import numpy as np
+
+from data import ART, LABELS
+from dataset import assemble, inner_folds
+from features import player_encodings
+from metric import honest_score, macro_f1
+
+P0 = dict(objective="multiclass", num_class=7, learning_rate=0.08, num_leaves=31, min_data_in_leaf=200,
+          feature_fraction=0.5, bagging_fraction=0.8, bagging_freq=1, lambda_l2=10, verbose=-1, num_threads=8, seed=1)
+P1 = {**P0, "learning_rate": 0.03, "num_leaves": 24, "min_data_in_leaf": 300, "feature_fraction": 0.3}
+
+
+def context_oof(X, y, tr, te, fold):
+    """Expected outcome probabilities without player identity, out of fold by match."""
+    p = np.zeros((len(X), 7))
+    for k in range(3):
+        a = tr & (fold % 3 != k)
+        m = lgb.train(P0, lgb.Dataset(X[a], y[a]), 120)
+        b = fold % 3 == k
+        p[b] = m.predict(X[b])
+    return p
+
+
+def run(val_fold, rounds=600, seeds=1):
+    t = time.time()
+    d, X, y, tr, te, players = assemble(val_fold)
+    fold = inner_folds(d.group)
+    p0 = context_oof(X, y, tr, te, fold)
+    E = player_encodings(d, y, p0, fold, tr, players)
+    X2 = X.join(E)
+    dtr = lgb.Dataset(X2[tr], y[tr], free_raw_data=False)
+    valid = [lgb.Dataset(X2[te], y[te], reference=dtr)] if val_fold is not None else []
+    ps = []
+    for s in range(seeds):
+        log = {}
+        m = lgb.train({**P1, "seed": s + 1}, dtr, rounds, valid_sets=valid,
+                      callbacks=[lgb.record_evaluation(log), lgb.log_evaluation(0)])
+        if valid:
+            c = log["valid_0"]["multi_logloss"]
+            print(f"  best iter {int(np.argmin(c)) + 1} logloss {min(c):.4f} final {c[-1]:.4f}", flush=True)
+        ps.append(m.predict(X2[te]))
+    imp = sorted(zip(m.feature_importance("gain"), X2.columns), reverse=True)[:30]
+    print("  top:", ", ".join(f"{c}" for _, c in imp), f"\n  {time.time() - t:.0f}s", flush=True)
+    return d[te], y[te], p0[te], np.mean(ps, 0)
+
+
+if __name__ == "__main__":
+    ART.mkdir(exist_ok=True)
+    if sys.argv[1] == "cv":
+        n = int(sys.argv[2])
+        R = [run(f) for f in range(n)]
+        y = np.concatenate([r[1] for r in R])
+        g = np.concatenate([r[0].match_id.values for r in R])
+        for name, i in (("context only", 2), ("with history", 3)):
+            p = np.concatenate([r[i] for r in R])
+            ll = -np.log(p[np.arange(len(y)), y]).mean()
+            print(f"{name}: logloss {ll:.4f} macro-F1 {honest_score(y, p, g):.4f} (argmax {macro_f1(y, p.argmax(1)):.4f})")
+        np.savez(ART / "cv_gbm.npz", id=np.concatenate([r[0].id.values for r in R]).astype(str), y=y, p=p, g=g.astype(str))
+    else:
+        d, _, _, p = run(None, seeds=3)
+        np.savez(ART / "test_gbm.npz", id=d.id.values.astype(str), p=p)
