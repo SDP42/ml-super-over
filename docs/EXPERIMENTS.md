@@ -13,6 +13,10 @@ Scores are macro-F1 on 2025 matches (folds 0 and 1 of 4, about 32,000 deliveries
 | 6 | LightGBM + two-stage matchup history | 1.2692 | 0.4315 | worse: second stage leaked the row's own label |
 | 7 | Mixed-effects model alone (fold 0 only) | 1.2958 | - | fold 0 LightGBM was 1.2697 |
 | 8 | LightGBM + matchup history + mixed effects | 1.2661 | 0.4351 | **submission_1**, no real gain over 2 |
+| 9 | CatBoost, 1000 trees, depth 6 | 1.2710 | 0.4322 | about 10 minutes per fold on the laptop |
+| 10 | Blend 8 + 9 (50/50) | 1.2660 | 0.4354 | no real gain over 8 |
+| 11 | Blend 8 + 9 + neural net 4 (equal) | 1.2611 | 0.4358 | better probabilities, macro-F1 gain is within noise |
+| 12 | Blend 2 + 4 + 8 + 9 (equal) | 1.2597 | 0.4353 | best log loss so far |
 
 ## Submissions
 
@@ -21,5 +25,6 @@ Scores are macro-F1 on 2025 matches (folds 0 and 1 of 4, about 32,000 deliveries
 | submission_1.csv | experiment 8, 3 seeds, 600 trees | 0.4351 | not uploaded yet | 0.597, 0.707, 1.661, 1.023, 0.862, 1.101, 1.470 |
 
 ## Next
-- CatBoost and XGBoost, tuned, then blend with LightGBM and the neural net.
+- Doubles (F1 0.23) and extras (F1 0.32) are the weakest classes. See `src/report.py`.
+- Not done yet: XGBoost, hyperparameter tuning, a Colab notebook.
 - TabICLv2, a pretrained model for tables, on a Colab T4. Confirm its weight licence first. Recent TabPFN weights are non-commercial, so avoid them in a prize contest.
