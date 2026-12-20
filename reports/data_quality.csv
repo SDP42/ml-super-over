@@ -1,0 +1,36 @@
+check,train_bad,test_bad
+duplicate ids,0,0
+duplicate rows ignoring id,0,0
+labels outside the 7 classes,0,
+text with stray spaces,0,0
+temperature missing,7686,951
+humidity missing,7612,900
+temperature outside 0-50,0,0
+humidity outside 0-100,0,0
+target missing in innings 2,0,0
+target present in innings 1,0,0
+chase already won,0,0
+balls_remaining inconsistent,0,0
+wickets outside 0-9,0,0
+batter runs > score,8561,1143
+batter runs > 6 x balls,0,0
+bowler over 24 balls,19636,2128
+bowler balls mismatch within over,0,0
+batter is non-striker,0,0
+batting team is bowling team,0,0
+unknown player,0,0
+unknown venue,0,0
+league differs from venue league,0,0
+league differs from team league,0,0
+this_over empty but not first delivery,0,0
+this_over length != delivery-1,0,0
+last of this_over != prev_ball,1962,241
+bowler without career bowling stats,0,0
+bowler style 'none'/missing,5068,660
+batter debuts after season,0,0
+more than 12 deliveries in over,338,10
+match facts change inside an innings,0,
+score goes down inside an innings,0,
+innings not in order,0,
+sample ids differ from test ids,0,0
+test ids also in train,0,0
