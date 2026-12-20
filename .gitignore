@@ -1,0 +1,10 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# competition data is not redistributed
+ml-super-over-dataset/
+*.zip
+artifacts/
+catboost_info/
