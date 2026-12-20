@@ -14,9 +14,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from data import ART
-from dataset import assemble
 from features import CATS, TOKENS
 from metric import honest_score
+from train_gbm import build
 
 DEV = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 MAXLEN = 12
@@ -104,7 +104,7 @@ def fit_predict(A, S, I, y, tr, te, seed, epochs=12, bs=1024, lr=2e-3, emb_wd=0.
 
 def run(val_fold, seeds, **kw):
     t = time.time()
-    d, X, y, tr, te, _ = assemble(val_fold)
+    d, X, y, tr, te, _ = build(val_fold)
     A, S, I = matrices(d, X, tr)
     ps = [fit_predict(A, S, I, y, tr, te, s, y_te=y[te] if val_fold is not None and s == 0 else None, **kw)
           for s in range(seeds)]

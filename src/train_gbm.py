@@ -4,6 +4,7 @@ import time
 
 import lightgbm as lgb
 import numpy as np
+import pandas as pd
 
 from data import ART, LABELS
 from dataset import assemble, inner_folds
@@ -26,13 +27,23 @@ def context_oof(X, y, tr, te, fold):
     return p
 
 
-def run(val_fold, rounds=600, seeds=1):
-    t = time.time()
+def build(val_fold):
+    """Full feature table, cached on disk because both model families use it."""
+    ART.mkdir(exist_ok=True)
+    f = ART / f"table_{'test' if val_fold is None else val_fold}.pkl"
+    if f.exists():
+        return pd.read_pickle(f)
     d, X, y, tr, te, players = assemble(val_fold)
     fold = inner_folds(d.group)
     p0 = context_oof(X, y, tr, te, fold)
-    E = player_encodings(d, y, p0, fold, tr, players)
-    X2 = X.join(E)
+    out = d, X.join(player_encodings(d, y, p0, fold, tr, players)), y, tr, te, p0
+    pd.to_pickle(out, f)
+    return out
+
+
+def run(val_fold, rounds=600, seeds=1):
+    t = time.time()
+    d, X2, y, tr, te, p0 = build(val_fold)
     dtr = lgb.Dataset(X2[tr], y[tr], free_raw_data=False)
     valid = [lgb.Dataset(X2[te], y[te], reference=dtr)] if val_fold is not None else []
     ps = []
