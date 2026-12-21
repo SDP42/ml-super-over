@@ -36,7 +36,7 @@ ours = np.load(ART / "cv_gbm4s3.npz")
 idx = {k: i for i, k in enumerate(ours["id"])}
 oof = oof[oof.id.isin(idx)].reset_index(drop=True)
 j = np.array([idx[k] for k in oof.id])
-y = oof.y.values if np.issubdtype(oof.y.dtype, np.number) else oof.y.map({l: i for i, l in enumerate(L)}).values
+y = oof.y.map({l: i for i, l in enumerate(L)}).values.astype(int)
 s = oof.test_like_weight.values; g = oof.match_id.astype(str).values
 A_, B_ = lg(ours["p"][j]), lg(oof[L].values)
 print("rows", len(oof))
@@ -54,5 +54,5 @@ ti = {k: i for i, k in enumerate(ourt["id"])}
 pt = a * lg(ourt["p"][np.array([ti[k] for k in te.id])]) + (1 - a) * lg(te[L].values)
 e = np.exp(pt - pt.max(1, keepdims=True)); p = e / e.sum(1, keepdims=True)
 w = tune_labelfree(p); pred = np.array(L)[(np.log(p) + w).argmax(1)]
-sub = pd.DataFrame({"id": te.id, "label": pred}); sub.to_csv("submissions/candidate_blend_ours_sub9.csv", index=False)
+sub = pd.DataFrame({"id": te.id, "label": pred}); sub.to_csv(str(ART.parent / "submissions" / "candidate_blend_ours_sub9.csv"), index=False)
 print("shares", sub.label.value_counts(normalize=True).reindex(L).round(3).to_dict())
