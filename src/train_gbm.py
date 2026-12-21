@@ -111,7 +111,7 @@ if __name__ == "__main__":
     ART.mkdir(exist_ok=True)
     if sys.argv[1] in ("cv", "cv2026"):  # cv2026: validate on real 2026 outcomes rebuilt from test
         n = int(sys.argv[2])
-        R = [run(f"r{f}" if sys.argv[1] == "cv2026" else f) for f in range(n)]
+        R = [run(f"r{f}" if sys.argv[1] == "cv2026" else f, seeds=int(os.environ.get("SEEDS", 1))) for f in range(n)]
         y = np.concatenate([r[1] for r in R])
         g = np.concatenate([r[0].group.values for r in R]).astype(str)
         for name, i in (("context only", 2), ("with history", 3)):
