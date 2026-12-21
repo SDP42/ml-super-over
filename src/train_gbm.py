@@ -107,6 +107,9 @@ def run(val_fold, rounds=600, seeds=1):
                | (d.delivery > 12)).fillna(False).values
         print(f"  dropping {(tr & odd).sum()} odd training rows", flush=True)
         tr = tr & ~odd
+    if os.environ.get("NO26") and val_fold is None:  # rebuilt 2026 balls feed the player features only, not training (wicket bias)
+        tr = tr & (d.season.values != 2026)
+        print(f"  training rows without rebuilt 2026 balls: {tr.sum()}", flush=True)
     w = None
     if os.environ.get("DECAY"):  # experiment: weight seasons by DECAY ** (2026 - season)
         w = float(os.environ["DECAY"]) ** (2026 - d.season.values[tr])
