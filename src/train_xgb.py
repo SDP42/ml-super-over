@@ -14,7 +14,7 @@ PARAMS = dict(objective="multi:softprob", num_class=7, eta=0.05, max_depth=6, mi
               nthread=8, eval_metric="mlogloss", seed=1)
 
 
-def run(val_fold, rounds=700):
+def run(val_fold, rounds=420):
     t = time.time()
     d, X, y, tr, te, _ = build(val_fold)
     dtr = xgb.DMatrix(X[tr], y[tr], enable_categorical=True)
