@@ -77,3 +77,5 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 37 | 3-seed LightGBM, 4 folds | 1.2623 | 0.4403 | +0.0006 over 1 seed |
 | 38 | Whole-over history features (counts per outcome, streaks) boosted on top of 3-seed LightGBM | 1.2623 → 1.2622 | 0.4397 | no signal: prev_ball/prev2/prev3/over_runs already hold it |
 | 39 | TabM (pytabkit) on the Colab T4, folds 0–2 | 1.2703 / 1.2668 / 1.2516 | – | best non-tree model so far; Colab runtime then hit its limit and the GPU quota ran out. Rerunning on the Mac GPU (30 epochs, batch 1024) |
+| 40 | 2025 fold 0, LightGBM trained with the rebuilt 2026 balls added (as the final test model already is) | 1.2656 | 0.4393 | fold-0 baseline without them: 1.2683 / 0.4349. The rebuilt balls help |
+| 41 | Same, with batter and non-striker blanked on every rebuilt row ("masked") | 1.2667 | 0.4353 | worse than unmasked: the shortcut does not hurt genuine rows, so keep the rows unmasked |
