@@ -51,7 +51,7 @@ Season form idea: every test row shows the players' match figures so far (overs 
 | submission_2.csv | experiment 21 (form, leak fixed, counts scaled), 3 seeds | 0.4356 | 0.4483 (no gain over submission 1) | 0.631, 0.705, 1.607, 1.125, 0.758, 1.144, 1.433 |
 
 Why submission 2 despite no validation gain: validation sees 2025 form from about 1,150 matches, while test sees 2026 form from 30,000. The public score tells us whether that denser information helps.
-| submission_3.csv | LightGBM 0.7 + XGBoost 0.3 (geometric blend), weights tuned on all 4 folds of 2025 | 0.4403 (4 folds) | pending | tuned by submit.py |
+| submission_3.csv | LightGBM 0.7 + XGBoost 0.3 (geometric blend), weights tuned on all 4 folds of 2025 | 0.4403 (4 folds) | 0.4445 (worse than submission 1) | tuned by submit.py |
 
 ### Later experiments (all 4 folds of 2025; baseline LightGBM 1.2632 / 0.4397)
 
@@ -61,3 +61,5 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 23 | LightGBM 0.7 + XGBoost 0.3 | 1.2626 | 0.4403 | within noise; uploaded as submission 3 |
 | 24 | TabICLv2 fine-tuned on Colab T4 (2,000 rows; 8,000 and 30,000 ran out of GPU memory), folds 0-1 | 1.3078 | 0.4208 | worse than plain TabICLv2, dropped |
 | 25 | Drop odd simulator rows from training only (`CLEAN=1`, about 26K rows) | 1.2637 | 0.4403 | no gain: odd rows also appear in test, so they stay |
+
+**Lesson from submission 3:** validation +0.0006 became public -0.0049. The public split (about 9,000 balls) moves by about ±0.005 by chance, so only a validation gain of 0.01 or more is worth an upload. Recency weighting (decay 0.75 per season) gave 1.2633 / 0.4394: no gain.
