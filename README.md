@@ -87,5 +87,6 @@ geometric, then label-free class weights. Inputs are in `submissions/team_inputs
 submission 5 commands above.
 
 ```bash
-cd src && python make_final3.py
+cd src && python make_final3.py                                    # submission 7 (v4 share 0.5)
+cd src && python make_final3.py 0.7 submission_8_v4led_blend      # submission 8 (v4 share 0.7)
 ```

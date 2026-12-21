@@ -3,8 +3,9 @@ our 9-model cvsim blend 0.25, geometric, then label-free class weights on the bl
 
 The ours/sub9 50/50 split was validated on shared 2025 rows (0.4492 vs 0.4474 / 0.4457). v4 has no 2025
 out-of-fold run, so its share follows the public scores: half the weight, the other two splitting the rest.
-Usage (from src/): python make_final3.py
+Usage (from src/): python make_final3.py [v4 share] [out name]   (default 0.5, submission_7_team3_blend)
 """
+import sys
 import numpy as np
 import pandas as pd
 
@@ -22,10 +23,12 @@ if __name__ == "__main__":
     ours = pd.DataFrame(geo([z["p"] for z in Z], w / w.sum()), index=Z[0]["id"].astype(str)).loc[test.id].values
     sub9 = pd.read_csv(TEAM / "FINAL_sub9_test_probs.csv").set_index("id").loc[test.id][LABELS].values
     v4 = pd.read_csv(TEAM / "v4_blend_probabilities.csv").set_index("id").loc[test.id][[f"p_{l}" for l in LABELS]].values
-    p = geo([v4, sub9, ours], [0.5, 0.25, 0.25])
+    a = float(sys.argv[1]) if len(sys.argv) > 1 else 0.5
+    out = sys.argv[2] if len(sys.argv) > 2 else "submission_7_team3_blend"
+    p = geo([v4, sub9, ours], [a, (1 - a) / 2, (1 - a) / 2])
     cw, ef = tune_weights_unlabeled(p)
     print("class weights", dict(zip(LABELS, np.exp(cw).round(3))), "expected F1", round(ef, 4))
     sub = pd.DataFrame({"id": test.id, "label": np.array(LABELS)[(np.log(p) + cw).argmax(1)]})
     assert len(sub) == 30000 and sub.label.isin(LABELS).all() and sub.label.nunique() == 7 and sub.id.is_unique
-    sub.to_csv(ROOT / "submissions" / "submission_7_team3_blend.csv", index=False)
-    print("wrote submission_7_team3_blend.csv", sub.label.value_counts(normalize=True).round(3).to_dict())
+    sub.to_csv(ROOT / "submissions" / f"{out}.csv", index=False)
+    print("wrote", out, sub.label.value_counts(normalize=True).round(3).to_dict())
