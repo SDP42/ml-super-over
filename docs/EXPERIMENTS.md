@@ -66,3 +66,4 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 26 | Recency decay 0.5 per season | 1.2654 | 0.4375 | worse: older seasons help |
 | 27 | 2026 drift check: rebuild 2024/2025 the way test was sampled | – | – | 2026 has more wickets (8.5% vs about 7%) and fewer extras (6.0% vs about 7%) |
 | 28 | Validate on held-out rebuilt 2026 deliveries (`train_gbm.py cv2026 4`) | 1.1616 | 0.4959 | **not usable as a score**: a blank batter on a rebuilt row means a wicket fell, which leaks the label. Labels are exact, so it still measures class rates: predictions match 2026 rates within 0.3 points, so the model already learns the drift from the rebuilt rows and no prior correction is needed |
+| 29 | CatBoost with raw batter/bowler/non-striker/venue ids and batter x bowl style as categories (fold 0) | 1.2877 | – | much worse: overfits ids after 140 trees, stopped |
