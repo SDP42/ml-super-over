@@ -74,3 +74,6 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 34 | RealMLP (pytabkit, 64 epochs, Mac GPU), all 4 folds | 1.2799 | 0.4397 | ties LightGBM on F1 alone |
 | 35 | Logistic stack LightGBM + RealMLP (4 folds) | 1.2619 | 0.4410 | +0.0013 over LightGBM; adding XGBoost gives 0.4406 |
 | 36 | LightGBM with class-balanced training weights (1/prior)^0.5, 4 folds | 1.3056 | 0.4392 | no gain; plain argmax already 0.4376. Adding it to the LightGBM + RealMLP stack: 0.4401 (worse than 0.4410) |
+| 37 | 3-seed LightGBM, 4 folds | 1.2623 | 0.4403 | +0.0006 over 1 seed |
+| 38 | Whole-over history features (counts per outcome, streaks) boosted on top of 3-seed LightGBM | 1.2623 → 1.2622 | 0.4397 | no signal: prev_ball/prev2/prev3/over_runs already hold it |
+| 39 | TabM (pytabkit) on the Colab T4, folds 0–2 | 1.2703 / 1.2668 / 1.2516 | – | best non-tree model so far; Colab runtime then hit its limit and the GPU quota ran out. Rerunning on the Mac GPU (30 epochs, batch 1024) |
