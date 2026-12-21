@@ -48,6 +48,6 @@ Season form idea: every test row shows the players' match figures so far (overs 
 
 | File | Model | Validation | Public | Class weights (dot, single, double, four, six, wicket, extra) |
 |---|---|---|---|---|
-| submission_2.csv | experiment 21 (form, leak fixed, counts scaled), 3 seeds | 0.4356 | pending | 0.631, 0.705, 1.607, 1.125, 0.758, 1.144, 1.433 |
+| submission_2.csv | experiment 21 (form, leak fixed, counts scaled), 3 seeds | 0.4356 | 0.4483 (no gain over submission 1) | 0.631, 0.705, 1.607, 1.125, 0.758, 1.144, 1.433 |
 
 Why submission 2 despite no validation gain: validation sees 2025 form from about 1,150 matches, while test sees 2026 form from 30,000. The public score tells us whether that denser information helps.
