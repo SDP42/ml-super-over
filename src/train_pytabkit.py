@@ -48,6 +48,8 @@ def run(name, val_fold):
     t = time.time()
     d, X, y, tr, te, _ = build(val_fold)
     X = prep(X)
+    if os.environ.get("NO26") and val_fold is None:  # final model: rebuilt 2026 balls feed the player features only
+        tr = tr & (d.season.values != 2026)
     m = model(name)
     m.fit(X[tr], y[tr])
     p = m.predict_proba(X[te])
@@ -68,4 +70,4 @@ if __name__ == "__main__":
         np.savez(ART / f"cv_{name}.npz", id=np.concatenate([r[0].id.values for r in R]).astype(str), y=y, p=p, g=g)
     else:
         d, _, p = run(name, None)
-        np.savez(ART / f"test_{name}.npz", id=d.id.values.astype(str), p=p)
+        np.savez(ART / os.environ.get("TEST_OUT", f"test_{name}.npz"), id=d.id.values.astype(str), p=p)
