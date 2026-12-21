@@ -147,4 +147,4 @@ if __name__ == "__main__":
         np.savez(ART / ("cv_gbm2026.npz" if sys.argv[1] == "cv2026" else os.environ.get("OUT", "cv_gbm.npz")), id=np.concatenate([r[0].id.values for r in R]).astype(str), y=y, p=p, g=g.astype(str))
     else:
         d, _, _, p = run(None, seeds=3)
-        np.savez(ART / "test_gbm.npz", id=d.id.values.astype(str), p=p)
+        np.savez(ART / os.environ.get("TEST_OUT", "test_gbm.npz"), id=d.id.values.astype(str), p=p)
