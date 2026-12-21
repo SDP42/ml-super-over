@@ -7,6 +7,7 @@ mode "full": rows = train + rebuilt 2026 deliveries, scored on test.
 mode "r0".."r3": rows = train + rebuilt 2026 deliveries. Validates on real 2026 outcomes: the
              rebuilt deliveries of a quarter of the test matches are held out by match.
 """
+import os
 import numpy as np
 import pandas as pd
 
@@ -22,7 +23,26 @@ def assemble(val_fold=None, n_val_folds=4):
     """Return d, X, y, is_train, is_target, group. val_fold None means the real test set."""
     train, test, players, venues = load()
     train["group"] = train.match_id
-    if isinstance(val_fold, str):
+    if isinstance(val_fold, str) and val_fold[0] == "s":
+        # test-like simulation: the other 2025 folds only exist as deliveries rebuilt from one random
+        # ball per (match, innings, over), so wickets lose their batter exactly as in the 2026 rebuild.
+        u = np.sort(train.match_id[train.season == VAL_SEASON].unique())
+        f = pd.Series(np.random.default_rng(7).permutation(len(u)) % n_val_folds, index=u)
+        fold = train.match_id.map(f).fillna(-1).values
+        other = (fold >= 0) & (fold != int(val_fold[1:]))
+        seed_rows = train[other].groupby(["match_id", "innings", "over"]).sample(1, random_state=5)
+        hist = reconstruct(seed_rows)
+        if os.environ.get("ORACLE"):  # experiment: give back the true batter on rebuilt wicket balls
+            k = ["match_id", "innings", "over", "delivery"]
+            tr = train.set_index(k)[["batter_id", "batter_runs", "batter_balls"]]
+            m = hist.batter_id.isna()
+            fill = tr.reindex(pd.MultiIndex.from_frame(hist.loc[m, k])).values
+            hist.loc[m, ["batter_id", "batter_runs", "batter_balls"]] = fill
+        hist["group"] = hist.match_id
+        seen = seed_rows.drop(columns="label").assign(seen_only=True)  # unlabeled sightings, like test rows
+        d = pd.concat([train[~other], hist, seen], ignore_index=True)
+        target = (d.src_id.isna() & d.seen_only.isna() & d.match_id.map(f).eq(int(val_fold[1:]))).values
+    elif isinstance(val_fold, str):
         hist = reconstruct(test)
         hist["group"] = hist.src_id
         d = pd.concat([train, hist], ignore_index=True)
@@ -46,7 +66,7 @@ def assemble(val_fold=None, n_val_folds=4):
     d["ground"] = np.select([size < 66, size < 71], ["short", "mid"], "long")
     y = d.label.map(L2I).fillna(-1).astype(int).values
     X = base_features(d, players, venues)
-    return d, X, y, ~target, target, players
+    return d, X, y, ~target & (y >= 0), target, players
 
 
 def inner_folds(groups, n=N_INNER, seed=11):

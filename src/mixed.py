@@ -11,9 +11,10 @@ import torch
 import torch.nn.functional as F
 
 from data import LABELS
-from features import _join, key_frame
+from features import WKT, _join, key_frame, no_wicket_rows
 
 torch.set_num_threads(8)
+DEV = "cuda" if torch.cuda.is_available() else "cpu"
 
 # name: (key columns, prior sd of the effect on the logit scale, which side it belongs to)
 GROUPS = {
@@ -35,16 +36,20 @@ def index_keys(d, players, groups=GROUPS):
     return np.stack(cols, 1), sizes
 
 
-def fit(I, sizes, sds, logp0, y, train, iters=60):
+def fit(I, sizes, sds, logp0, y, train, iters=60, cond=None):
     """MAP estimate by L-BFGS. Returns one effect table per group."""
     off = np.cumsum([0] + sizes[:-1])
-    J = torch.as_tensor(I[train] + off)
-    sd = torch.cat([torch.full((s, 1), float(v)) for s, v in zip(sizes, sds)])
-    L, Y = torch.as_tensor(logp0[train], dtype=torch.float32), torch.as_tensor(y[train])
-    live = torch.ones(sum(sizes), 1)
-    live[torch.as_tensor(off)] = 0
-    z = torch.zeros(sum(sizes), 7, requires_grad=True)
-    b = torch.zeros(7, requires_grad=True)
+    J = torch.as_tensor(I[train] + off, device=DEV)
+    sd = torch.cat([torch.full((s, 1), float(v)) for s, v in zip(sizes, sds)]).to(DEV)
+    L = torch.as_tensor(logp0[train], dtype=torch.float32, device=DEV)
+    Y = torch.as_tensor(y[train], device=DEV)
+    if cond is not None:  # conditional likelihood: these rows are known not to be wickets
+        L = L.clone()
+        L[torch.as_tensor(cond[train], device=DEV), WKT] = -1e4
+    live = torch.ones(sum(sizes), 1, device=DEV)
+    live[torch.as_tensor(off, device=DEV)] = 0
+    z = torch.zeros(sum(sizes), 7, device=DEV, requires_grad=True)
+    b = torch.zeros(7, device=DEV, requires_grad=True)
     opt = torch.optim.LBFGS([z, b], max_iter=iters, history_size=8, line_search_fn="strong_wolfe",
                             tolerance_change=1e-7)
     n = len(Y)
@@ -57,8 +62,8 @@ def fit(I, sizes, sds, logp0, y, train, iters=60):
         return loss
 
     opt.step(closure)
-    W = (z * sd * live).detach().numpy()
-    return [W[o:o + s] for o, s in zip(off, sizes)], b.detach().numpy()
+    W = (z * sd * live).detach().cpu().numpy()
+    return [W[o:o + s] for o, s in zip(off, sizes)], b.detach().cpu().numpy()
 
 
 def effects(W, I):
@@ -74,7 +79,7 @@ def oof_effects(d, y, p0, fold, hist_mask, players, n_split=5):
     bias = np.zeros((len(d), 7), "float32")
     for k in range(n_split):
         hold = fold % n_split == k
-        W, b = fit(I, sizes, sds, lp, y, hist_mask & ~hold)
+        W, b = fit(I, sizes, sds, lp, y, hist_mask & ~hold, cond=no_wicket_rows(d.reset_index(drop=True)))
         out[hold] = effects(W, I[hold])
         bias[hold] = b
     return out, bias

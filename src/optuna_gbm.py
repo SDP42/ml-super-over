@@ -10,9 +10,9 @@ import lightgbm as lgb
 import numpy as np
 import optuna
 
-from train_gbm import P1, build
+from train_gbm import P1, table
 
-d, X, y, tr, te, _ = build(0)
+d, X, y, tr, te, _ = table("s0")
 dtr = lgb.Dataset(X[tr], y[tr], free_raw_data=False, params={"feature_pre_filter": False})
 dva = lgb.Dataset(X[te], y[te], reference=dtr)
 

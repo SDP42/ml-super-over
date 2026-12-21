@@ -67,3 +67,50 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 27 | 2026 drift check: rebuild 2024/2025 the way test was sampled | – | – | 2026 has more wickets (8.5% vs about 7%) and fewer extras (6.0% vs about 7%) |
 | 28 | Validate on held-out rebuilt 2026 deliveries (`train_gbm.py cv2026 4`) | 1.1616 | 0.4959 | **not usable as a score**: a blank batter on a rebuilt row means a wicket fell, which leaks the label. Labels are exact, so it still measures class rates: predictions match 2026 rates within 0.3 points, so the model already learns the drift from the rebuilt rows and no prior correction is needed |
 | 29 | CatBoost with raw batter/bowler/non-striker/venue ids and batter x bowl style as categories (fold 0) | 1.2877 | – | much worse: overfits ids after 140 trees, stopped |
+
+## 21 Dec afternoon: test-like validation and GPU ensemble
+
+**Test-like validation (`cvsim`).** The other 2025 folds exist only as deliveries rebuilt from one random ball per
+(match, innings, over), exactly like the 2026 rebuild, plus those seed rows as unlabeled sightings. Rebuilt wicket balls
+lose their batter, so 2025 batter-season wicket history is blank, as it is for 2026 on test
+(`batSeasonE_wicket` sd 0.024 on train rows, 0.0006 on test rows). All scores below are 4-fold `cvsim`;
+macro-F1 is match-weighted (test holds one ball per match) with weights tuned on the other half.
+
+| # | Model | Log loss | Macro-F1 | Notes |
+|---|---|---|---|---|
+| 30 | LightGBM baseline (`base2`) | 1.2745 | 0.4358 | |
+| 31 | + FIXW (wicket column unobserved on rebuilt known-batter rows) | – | – | no-op: the context model already gives those rows p(wicket) 0.002 |
+| 32 | + sightings (`SIGHT=1`, sparse) | 1.2745 | 0.4336 | balls faced when seen predicts batter wicket rate (Spearman -0.45), but no gain |
+| 33 | + sightings, dense season like test (`sightd`) | 1.2743 | 0.4343 | no gain alone, useful blend member |
+| 34 | LightGBM extra-trees variant (`GBMV=2`) | 1.2751 | 0.4345 | |
+| 35 | XGBoost on GPU | 1.2751 | 0.4351 | |
+| 36 | TabM (pytabkit, GPU) | 1.2758 | 0.4355 | largest blend weight |
+| 37 | LightGBM boosted from mixed-effects logits (`INIT=1`) | ~1.279 | – | worse per fold |
+| 38 | Mixed-effects prior tuning / 20 extra groups (`tune_mixed.py`) | – | – | 0.001 on the mixed model alone; not used |
+| 39 | Blend 30+33+34+35+36, weights by log loss (`blend_opt.py`) | 1.2708 | ~0.437 | |
+
+**Decision rule.** Class weights tuned with no labels, by maximising expected macro-F1 on the blended probabilities of
+the rows being predicted (`tune_weights_unlabeled`), scored 0.4374 against 0.4363 for weights tuned on labels (same
+halves, 5 repeats). On test this follows the 2026 class mix (more wickets, fewer extras). `submit.py` uses it by default.
+| 40 | + TabM second seed (`SEED=7`) | 1.2707 | 0.4386 (label-free rule) / 0.4365 (label rule) | |
+| – | CatBoost (1.2785), RealMLP (too slow), LightGBM from mixed logits | – | – | blend weight under 4%, dropped |
+
+| File | Model | Validation (cvsim) | Public |
+|---|---|---|---|
+| submission_4_final.csv | blend: gbm .089, xgb .064, gbm2 .235, sightd .26, tabm .202, tabm7 .151; label-free class weights | log loss 1.2707, macro-F1 ~0.437-0.439 | pending |
+
+### Evening experiments (cvsim, 4 folds)
+
+| # | Experiment | Log loss | Macro-F1 | Note |
+|---|---|---|---|---|
+| 41 | Logistic stack of the 6 submission-4 models, cross-fitted by match (`stack_sim.py`) | 1.2700 (C=0.01) | 0.4373 vs blend 0.4371 | no gain over the geometric blend |
+| 42 | Oracle: true batter restored on rebuilt wicket balls (`ORACLE=1`, LightGBM) | 1.2707 vs 1.2745 | 0.4371 vs 0.4348 | upper bound of the missing 2026 wicket information |
+| 43 | Guess the dismissed batter from the team's at-crease pattern by wicket count | – | – | top-1 right 15%, mean p(true) 0.13: not recoverable, dropped |
+| 44 | TabM seeds 11 and 23 | 1.2759 / 1.2776 | 0.4356 / 0.4355 | same as seeds 0 and 7 |
+| 45 | LightGBM extra-trees + sightings (`SIGHT=1 GBMV=2`, `sg2`) | 1.2755 | 0.4342 | blend member |
+| 46 | 9-model blend (adds tabm11, tabm23, sg2) | 1.2705 vs 1.2707 | 0.4372 vs 0.4371 | lower-variance version of submission 4, gain within noise: **submission_5_blend9.csv**, agrees 98.5% with submission 4 |
+| 47 | Doubles specialist on top of the 9-model blend (`doubles.py`): binary LightGBM from the blend's logit, with non-striker, batting team, fielding team, fielding team x field plan, venue x field plan and batting pair encodings | 1.2704 vs 1.2705 | 0.4376 vs 0.4375 | stops after 40 trees: no running signal left. Dropped |
+| 48 | Same for extras and wickets (`CLS=extra,wicket`) | 1.2701 | 0.4371 vs 0.4375 | log loss a hair better, F1 not. Dropped |
+| 49 | Class weights by over band (16-17, 18-19, 20), label-free (`seg_rule.py`) | – | +0.0007 on cvsim (20/20 halves positive); ±0.0002 on the team blend | kept, effectively neutral |
+| 50 | RealMLP, 48 epochs (GPU) | 1.2929 | 0.4339 | blend weight 0: dropped |
+| 51 | Team blend: our 9-model blend x teammate's FINAL_sub9 (public 0.4548), geometric 50/50, on the 64,328 shared 2025 rows with test-like innings weights | ours 1.2567, sub9 1.2450, blend 1.2459 | ours 0.4457, sub9 0.4474, **blend 0.4492** (weights 0.4-0.6 all 0.4492-0.4496) | **submission_6_team_blend.csv**; agrees 95.5% with sub9, 95.3% with submission 5. Note sub9's out-of-fold run sees full 2025 history, so it is a little optimistic; 0.5 is below its log-loss optimum |

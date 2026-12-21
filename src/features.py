@@ -60,8 +60,11 @@ def base_features(d, players, venues):
     return X
 
 
-def residual_encoding(keys, resid, p0, fold, hist_mask, k, name):
-    """Shrunk (observed - expected) rate per key, never using rows of the same fold."""
+def residual_encoding(keys, resid, p0, fold, hist_mask, k, name, obs=None):
+    """Shrunk (observed - expected) rate per key, never using rows of the same fold.
+
+    obs (rows x classes, 0/1) marks which class columns a row really observes; a rebuilt row
+    whose batter is known can never be a wicket, so its wicket column carries no information."""
     n_fold = int(fold.max()) + 1
     codes, uniq = pd.factorize(keys)  # missing keys -> -1
     ok = (codes >= 0) & hist_mask
@@ -75,17 +78,40 @@ def residual_encoding(keys, resid, p0, fold, hist_mask, k, name):
     for j, l in enumerate(LABELS):
         s = np.bincount(idx[ok], weights=resid[ok, j], minlength=m * n_fold).reshape(m, n_fold)
         s = s.sum(1, keepdims=True) - s
-        cols[f"{name}_{l}"] = (np.where(codes >= 0, s[safe, fold], 0) / (n + k)).astype("float32")
+        nj = n
+        if obs is not None and not obs[:, j].all():
+            c = np.bincount(idx[ok], weights=obs[ok, j], minlength=m * n_fold).reshape(m, n_fold)
+            c = c.sum(1, keepdims=True) - c
+            nj = np.where(codes >= 0, c[safe, fold], 0)
+        cols[f"{name}_{l}"] = (np.where(codes >= 0, s[safe, fold], 0) / (nj + k)).astype("float32")
     cols[f"{name}_n"] = n.astype("float32")
     return pd.DataFrame(cols)
 
 
-def residuals(y, p0, hist_mask):
+def residuals(y, p0, hist_mask, cond=None):
+    """onehot(y) - p0. Rows in cond are known not to be wickets: compare with p0 given no wicket."""
+    p = p0.copy()
+    if cond is not None and cond.any():
+        p[cond, WKT] = 0
+        p[cond] /= p[cond].sum(1, keepdims=True)
     resid = np.zeros_like(p0)
     r = np.where(hist_mask)[0]
     resid[r, y[r]] = 1
-    resid[r] -= p0[r]
+    resid[r] -= p[r]
+    if cond is not None:
+        resid[cond, WKT] = 0
     return resid
+
+
+WKT = LABELS.index("wicket")
+
+
+def no_wicket_rows(d):
+    """Rebuilt deliveries with a known striker: the rebuild drops the striker on wicket balls."""
+    import os
+    if not os.environ.get("FIXW") or "src_id" not in d:
+        return None
+    return (d.src_id.notna() & d.batter_id.notna()).values
 
 
 def _join(d, *cols):
@@ -128,5 +154,17 @@ RUNNING = [("batGroundE", ("batter_id", "ground"), 40), ("nsGroundE", ("non_stri
 
 def encode(specs, d, y, p, fold, hist_mask, players):
     """Player history features: shrunk residuals against the expectation p."""
-    resid, k = residuals(y, p, hist_mask), key_frame(d, players)
-    return pd.concat([residual_encoding(_join(k, *c), resid, p, fold, hist_mask, w, nm) for nm, c, w in specs], axis=1)
+    k = key_frame(d, players)
+    cond = no_wicket_rows(d.reset_index(drop=True))
+    resid = residuals(y, p, hist_mask)
+    obs = None
+    if cond is not None:
+        resid_c = residuals(y, p, hist_mask, cond)
+        obs = np.ones_like(p)
+        obs[cond, WKT] = 0
+    out = []
+    for nm, c, w in specs:
+        bat = cond is not None and "batter_id" in c  # only striker-keyed history is biased
+        out.append(residual_encoding(_join(k, *c), resid_c if bat else resid, p, fold, hist_mask, w, nm,
+                                     obs if bat else None))
+    return pd.concat(out, axis=1)
