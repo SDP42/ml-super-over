@@ -19,7 +19,7 @@ from train_gbm import build
 
 def model(name):
     dev = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
-    kw = dict(device=os.environ.get("DEVICE", dev), random_state=0, val_metric_name="cross_entropy", verbosity=1)
+    kw = dict(device=os.environ.get("DEVICE", dev), random_state=int(os.environ.get("SEED", 0)), val_metric_name="cross_entropy", verbosity=1)
     if os.environ.get("EPOCHS"):  # quick check: fewer passes and bigger batches than the tuned defaults
         kw.update(n_epochs=int(os.environ["EPOCHS"]), batch_size=int(os.environ.get("BATCH", 1024)))
     if name == "realmlp":
