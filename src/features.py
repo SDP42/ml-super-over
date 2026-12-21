@@ -107,6 +107,10 @@ def key_frame(d, players):
     k["ball"] = d.ball.values
     if "ground" in d:
         k["ground"] = d.ground.values
+    k["innings"] = d.innings.values
+    k["pitch"] = d.pitch.values
+    k["over"] = d.over.values
+    k["wk"] = pd.cut(d.wickets, [-1, 2, 4, 6, 10]).cat.codes.values
     return k
 
 
@@ -120,6 +124,11 @@ CORE = [("batE", ("batter_id",), 60), ("bowlE", ("bowler_id",), 60),
 MATCHUP = [("batStyleE", ("batter_id", "style"), 40), ("batPlanE", ("batter_id", "field_plan"), 40),
            ("batSettledE", ("batter_id", "settled"), 40), ("bowlRoleE", ("bowler_id", "role"), 60),
            ("batStylePlanE", ("batter_id", "style", "field_plan"), 25)]
+# situational matchups (experiment 49): how a player does chasing, on each pitch, by over, by wickets down, by venue
+SITU = [("batInnE", ("batter_id", "innings"), 40), ("bowlInnE", ("bowler_id", "innings"), 40),
+        ("batPitchE", ("batter_id", "pitch"), 40), ("bowlPitchE", ("bowler_id", "pitch"), 40),
+        ("batOverE", ("batter_id", "over"), 40), ("bowlOverE", ("bowler_id", "over"), 40),
+        ("batWkE", ("batter_id", "wk"), 40), ("batVenueE", ("batter_id", "venue_id"), 40)]
 # aimed at the weakest classes: running twos depends on ground size, extras on the bowler's grip and form
 RUNNING = [("batGroundE", ("batter_id", "ground"), 40), ("nsGroundE", ("non_striker_id", "ground"), 60),
            ("bowlDewE", ("bowler_id", "dew"), 60), ("bowlBallE", ("bowler_id", "ball"), 80),

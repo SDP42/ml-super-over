@@ -12,7 +12,7 @@ import pandas as pd
 from data import ART, LABELS, load
 from dataset import assemble, inner_folds
 from form import form_features
-from features import CORE, MATCHUP, RUNNING, encode
+from features import CORE, MATCHUP, RUNNING, SITU, encode
 from metric import honest_score, macro_f1
 
 USE_FORM = False  # submission 2 used it: public 0.4483 vs 0.4494 without, so off
@@ -73,6 +73,18 @@ def build_running(val_fold):
     return E
 
 
+def build_situ(val_fold):
+    """Situational player matchups (SITU), cached apart so the main tables stay valid."""
+    f = ART / f"situ_{'test' if val_fold is None else val_fold}{os.environ.get('TAG', '')}.pkl"
+    if f.exists():
+        return pd.read_pickle(f)
+    d, X, y, tr, te, p0 = build(val_fold)
+    _, _, players, _ = load()
+    E = encode(SITU, d, y, p0, inner_folds(d.group), tr, players)
+    E.to_pickle(f)
+    return E
+
+
 TUNED = dict(num_leaves=8, min_data_in_leaf=784, feature_fraction=0.572, bagging_fraction=0.959, lambda_l2=47.5,
              lambda_l1=0.043, min_gain_to_split=0.256, path_smooth=31.5)  # Optuna, 2025 fold 0 (experiment 30)
 
@@ -82,6 +94,8 @@ def run(val_fold, rounds=600, seeds=1):
     params = {**P1, **TUNED} if os.environ.get("TUNED") else P1
     rounds = int(os.environ.get("ROUNDS", rounds))
     d, X2, y, tr, te, p0 = build(val_fold)
+    if os.environ.get("SITU"):
+        X2 = pd.concat([X2, build_situ(val_fold).set_index(X2.index)], axis=1)
     if USE_FORM:  # off: no real gain once the own-match leak and the count scale are fixed (experiments 19-21)
         X2 = pd.concat([X2, form_features(d, te if val_fold is None else np.zeros(len(d), bool), load()[2])], axis=1)
     if os.environ.get("CLEAN"):  # experiment: drop odd simulator states from training rows only
