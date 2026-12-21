@@ -92,6 +92,8 @@ TUNED = dict(num_leaves=8, min_data_in_leaf=784, feature_fraction=0.572, bagging
 def run(val_fold, rounds=600, seeds=1):
     t = time.time()
     params = {**P1, **TUNED} if os.environ.get("TUNED") else P1
+    if os.environ.get("LR"):  # experiment: slower learning rate with more rounds
+        params = {**params, "learning_rate": float(os.environ["LR"])}
     rounds = int(os.environ.get("ROUNDS", rounds))
     d, X2, y, tr, te, p0 = build(val_fold)
     if os.environ.get("SITU"):
