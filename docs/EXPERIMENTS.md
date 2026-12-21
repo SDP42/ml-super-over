@@ -63,3 +63,6 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 25 | Drop odd simulator rows from training only (`CLEAN=1`, about 26K rows) | 1.2637 | 0.4403 | no gain: odd rows also appear in test, so they stay |
 
 **Lesson from submission 3:** validation +0.0006 became public -0.0049. The public split (about 9,000 balls) moves by about ±0.005 by chance, so only a validation gain of 0.01 or more is worth an upload. Recency weighting (decay 0.75 per season) gave 1.2633 / 0.4394: no gain.
+| 26 | Recency decay 0.5 per season | 1.2654 | 0.4375 | worse: older seasons help |
+| 27 | 2026 drift check: rebuild 2024/2025 the way test was sampled | – | – | 2026 has more wickets (8.5% vs about 7%) and fewer extras (6.0% vs about 7%) |
+| 28 | Validate on held-out rebuilt 2026 deliveries (`train_gbm.py cv2026 4`) | 1.1616 | 0.4959 | **not usable as a score**: a blank batter on a rebuilt row means a wicket fell, which leaks the label. Labels are exact, so it still measures class rates: predictions match 2026 rates within 0.3 points, so the model already learns the drift from the rebuilt rows and no prior correction is needed |

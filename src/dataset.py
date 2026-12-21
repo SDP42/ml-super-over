@@ -4,6 +4,8 @@ mode "cv":   rows = all train deliveries. 2025 is the validation season, split i
              While fold f is scored, the other 2025 folds play the role of the 2026 deliveries
              rebuilt from the test file (the fielders_out column is blanked, as it is there).
 mode "full": rows = train + rebuilt 2026 deliveries, scored on test.
+mode "r0".."r3": rows = train + rebuilt 2026 deliveries. Validates on real 2026 outcomes: the
+             rebuilt deliveries of a quarter of the test matches are held out by match.
 """
 import numpy as np
 import pandas as pd
@@ -20,7 +22,14 @@ def assemble(val_fold=None, n_val_folds=4):
     """Return d, X, y, is_train, is_target, group. val_fold None means the real test set."""
     train, test, players, venues = load()
     train["group"] = train.match_id
-    if val_fold is None:
+    if isinstance(val_fold, str):
+        hist = reconstruct(test)
+        hist["group"] = hist.src_id
+        d = pd.concat([train, hist], ignore_index=True)
+        u = np.sort(hist.src_id.unique())
+        f = pd.Series(np.random.default_rng(7).permutation(len(u)) % n_val_folds, index=u)
+        target = d.src_id.map(f).fillna(-1).values == int(val_fold[1:])
+    elif val_fold is None:
         hist = reconstruct(test)
         hist["group"] = hist.src_id
         test["group"] = test.id

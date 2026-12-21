@@ -82,7 +82,10 @@ def run(val_fold, rounds=600, seeds=1):
                | (d.delivery > 12)).fillna(False).values
         print(f"  dropping {(tr & odd).sum()} odd training rows", flush=True)
         tr = tr & ~odd
-    dtr = lgb.Dataset(X2[tr], y[tr], free_raw_data=False)
+    w = None
+    if os.environ.get("DECAY"):  # experiment: weight seasons by DECAY ** (2026 - season)
+        w = float(os.environ["DECAY"]) ** (2026 - d.season.values[tr])
+    dtr = lgb.Dataset(X2[tr], y[tr], weight=w, free_raw_data=False)
     valid = [lgb.Dataset(X2[te], y[te], reference=dtr)] if val_fold is not None else []
     ps = []
     for s in range(seeds):
@@ -100,16 +103,16 @@ def run(val_fold, rounds=600, seeds=1):
 
 if __name__ == "__main__":
     ART.mkdir(exist_ok=True)
-    if sys.argv[1] == "cv":
+    if sys.argv[1] in ("cv", "cv2026"):  # cv2026: validate on real 2026 outcomes rebuilt from test
         n = int(sys.argv[2])
-        R = [run(f) for f in range(n)]
+        R = [run(f"r{f}" if sys.argv[1] == "cv2026" else f) for f in range(n)]
         y = np.concatenate([r[1] for r in R])
-        g = np.concatenate([r[0].match_id.values for r in R])
+        g = np.concatenate([r[0].group.values for r in R]).astype(str)
         for name, i in (("context only", 2), ("with history", 3)):
             p = np.concatenate([r[i] for r in R])
             ll = -np.log(p[np.arange(len(y)), y]).mean()
             print(f"{name}: logloss {ll:.4f} macro-F1 {honest_score(y, p, g):.4f} (argmax {macro_f1(y, p.argmax(1)):.4f})")
-        np.savez(ART / "cv_gbm.npz", id=np.concatenate([r[0].id.values for r in R]).astype(str), y=y, p=p, g=g.astype(str))
+        np.savez(ART / ("cv_gbm2026.npz" if sys.argv[1] == "cv2026" else "cv_gbm.npz"), id=np.concatenate([r[0].id.values for r in R]).astype(str), y=y, p=p, g=g.astype(str))
     else:
         d, _, _, p = run(None, seeds=3)
         np.savez(ART / "test_gbm.npz", id=d.id.values.astype(str), p=p)
