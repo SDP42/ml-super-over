@@ -73,3 +73,4 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 33 | Public-split noise: 400 random 9,000-row samples of our 2025 out-of-fold predictions | – | sd 0.0056 | 95% range 0.432–0.455; the luckiest of 30 equal teams gains up to +0.011 (upper bound, since teams share the same rows) |
 | 34 | RealMLP (pytabkit, 64 epochs, Mac GPU), all 4 folds | 1.2799 | 0.4397 | ties LightGBM on F1 alone |
 | 35 | Logistic stack LightGBM + RealMLP (4 folds) | 1.2619 | 0.4410 | +0.0013 over LightGBM; adding XGBoost gives 0.4406 |
+| 36 | LightGBM with class-balanced training weights (1/prior)^0.5, 4 folds | 1.3056 | 0.4392 | no gain; plain argmax already 0.4376. Adding it to the LightGBM + RealMLP stack: 0.4401 (worse than 0.4410) |
