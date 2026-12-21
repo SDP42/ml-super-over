@@ -38,6 +38,10 @@ Scores are macro-F1 on 2025 matches (folds 0 and 1 of 4, about 32,000 deliveries
 | 16 | Neural net, current features | 1.2824 | 0.4291 | candidate_nn.csv |
 | 17 | Blend LightGBM 0.6 + neural net 0.4 | 1.2625 | 0.4354 | candidate_gbm_nn.csv, no real gain |
 | 18 | TabICLv2 pretrained, Colab T4, 40K context rows | 1.2857 | 0.4243 | worse; blend 70/30 with LightGBM gives 0.4328 (Colab's LightGBM 0.4327). Dropped |
-| 19 | **LightGBM + 2026 season form** (`form.py`) | **1.2562** | **0.4378** | biggest gain since player history. submission_3_form |
+| 19 | LightGBM + 2026 season form, first version | 1.2562 | 0.4378 | **not real**: a bug let one feature read the player's figures from a later ball of the same match. Test predictions showed 2.5% wickets against 7.4% in validation, so it was never uploaded |
+| 20 | Season form, rates only, bug fixed | 1.2667 | 0.4326 | no gain |
+| 21 | Season form, rates + counts scaled by matches per season | 1.2659 | 0.4356 | no gain, switched off (`USE_FORM` in train_gbm.py) |
 
-Season form: every test row shows the players' match figures so far (overs 1-15 included). Across 30,000 test matches that is each player's 2026 record, including debutants. Train uses one random visible row per match, so it sees the same kind of evidence, and the row's own match is always left out.
+Lesson: `submit.py` now refuses a file whose predicted class shares differ from validation by more than 3 points. That check is what caught experiment 19.
+
+Season form idea: every test row shows the players' match figures so far (overs 1-15 included). Across 30,000 test matches that is each player's 2026 record, including debutants. Train uses one random visible row per match, so it sees the same kind of evidence, and the row's own match is always left out.

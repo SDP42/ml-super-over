@@ -6,8 +6,8 @@ matches this gives each player's 2026 record. The same is built for train from o
 visible row per match, so train and test see the same kind of evidence.
 The row's own match is always left out.
 
-Only rates are used, never ball counts: the test season has about 30,000 matches against
-about 1,150 per train season, so counts are 30 times larger on test and break the model.
+Ball counts are divided by the matches seen in that season: the test season has about 30,000 matches against
+about 1,150 per train season, so raw counts are 26 times larger on test and break the model.
 """
 import numpy as np
 import pandas as pd
@@ -45,10 +45,16 @@ def form_features(d, is_test_row, players):
 
     sr = players.career_strike_rate.reindex(d.batter_id).values / 100
     econ = players.career_economy.reindex(d.bowler_id).values / 6
+    # matches seen per season, used to put counts on the same scale in train and test
+    seen = v.assign(m=match).groupby("season").m.nunique()
+    per_season = seen.reindex(d.season).values - 1
     for by_season, tag in ((True, "Season"), (False, "All")):
+        n = per_season if by_season else seen.sum() - 1
         B = agg(bat, "batter_id", ["r", "b"], by_season, f"bat{tag}")
+        out[f"bat{tag}_ballsPerMatch"] = B.iloc[:, 1].values / n
         out[f"bat{tag}_sr"] = (B.iloc[:, 0] + 60 * np.nan_to_num(sr, nan=1.25)).values / (B.iloc[:, 1] + 60).values
         W = agg(bowl, "bowler_id", ["r", "b", "w"], by_season, f"bowl{tag}")
+        out[f"bowl{tag}_ballsPerMatch"] = W.iloc[:, 1].values / n
         out[f"bowl{tag}_rpb"] = (W.iloc[:, 0] + 60 * np.nan_to_num(econ, nan=1.35)).values / (W.iloc[:, 1] + 60).values
         out[f"bowl{tag}_wpb"] = (W.iloc[:, 2] + 3).values / (W.iloc[:, 1] + 60).values
     return pd.DataFrame(out).astype("float32")
