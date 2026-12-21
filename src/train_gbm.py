@@ -10,6 +10,7 @@ import pandas as pd
 
 from data import ART, LABELS, load
 from dataset import assemble, inner_folds
+from form import form_features
 from features import CORE, MATCHUP, RUNNING, encode
 from metric import honest_score, macro_f1
 
@@ -72,6 +73,7 @@ def build_running(val_fold):
 def run(val_fold, rounds=600, seeds=1):
     t = time.time()
     d, X2, y, tr, te, p0 = build(val_fold)
+    X2 = pd.concat([X2, form_features(d, te if val_fold is None else np.zeros(len(d), bool), load()[2])], axis=1)
     dtr = lgb.Dataset(X2[tr], y[tr], free_raw_data=False)
     valid = [lgb.Dataset(X2[te], y[te], reference=dtr)] if val_fold is not None else []
     ps = []
