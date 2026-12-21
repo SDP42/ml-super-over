@@ -128,3 +128,4 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 88 | Per-class TabM shares (learned by log loss on half the 2025 matches, scored on the other half) | – | fixed 50/50 **0.4508**; per-class 0.4504 | learned shares: TabM strong on doubles (0.74) and fours (0.56), weak on wickets (0.20); no F1 gain, fixed 50/50 stays final |
 | 89 | Class weights for the 50/50 blend: label-free vs tuned on labelled 2025 halves vs their average | – | **label-free 0.4508**; label-tuned 0.4492; average 0.4503 | label-free stays final |
 | 90 | Bootstrap-averaged label-free class weights (8 resamples) vs single tuning, 50/50 blend, 6 half-splits | – | **single 0.4509**; bootstrap 0.4504 | single tuning stays final |
+| 91 | Power-mean blending (r = −0.5, 0, 0.5, 1) and shrinkage toward the class mix (0.05, 0.10), alone and combined, 6 half-splits | – | **geometric, no shrink 0.4509**; others 0.4502–0.4508 | final file's method stays best |
