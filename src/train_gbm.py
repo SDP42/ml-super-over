@@ -1,3 +1,4 @@
+import os
 """LightGBM with leak-free player history. Usage: python src/train_gbm.py [cv|full] [n_folds_to_run]"""
 import subprocess
 import sys
@@ -76,6 +77,11 @@ def run(val_fold, rounds=600, seeds=1):
     d, X2, y, tr, te, p0 = build(val_fold)
     if USE_FORM:  # off: no real gain once the own-match leak and the count scale are fixed (experiments 19-21)
         X2 = pd.concat([X2, form_features(d, te if val_fold is None else np.zeros(len(d), bool), load()[2])], axis=1)
+    if os.environ.get("CLEAN"):  # experiment: drop odd simulator states from training rows only
+        odd = ((d.batter_runs + d.non_striker_runs > d.score) | (d.bowler_balls > 23) | (d.score < 0)
+               | (d.delivery > 12)).fillna(False).values
+        print(f"  dropping {(tr & odd).sum()} odd training rows", flush=True)
+        tr = tr & ~odd
     dtr = lgb.Dataset(X2[tr], y[tr], free_raw_data=False)
     valid = [lgb.Dataset(X2[te], y[te], reference=dtr)] if val_fold is not None else []
     ps = []
