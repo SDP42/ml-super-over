@@ -71,3 +71,5 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 31 | RealMLP (pytabkit, 64 epochs, Mac GPU), fold 0 | 1.2842 | 0.4344 | LightGBM fold 0: 0.4349. Logistic stack of both: 0.4368 (+0.002) |
 | 32 | Missed-signal check: LightGBM on every raw column (ids, teams, match order, id characters) boosted on top of our out-of-fold predictions | 1.2632 → 1.2634 | – | stops at iteration 1 on all 4 folds: no raw column carries signal our model misses |
 | 33 | Public-split noise: 400 random 9,000-row samples of our 2025 out-of-fold predictions | – | sd 0.0056 | 95% range 0.432–0.455; the luckiest of 30 equal teams gains up to +0.011 (upper bound, since teams share the same rows) |
+| 34 | RealMLP (pytabkit, 64 epochs, Mac GPU), all 4 folds | 1.2799 | 0.4397 | ties LightGBM on F1 alone |
+| 35 | Logistic stack LightGBM + RealMLP (4 folds) | 1.2619 | 0.4410 | +0.0013 over LightGBM; adding XGBoost gives 0.4406 |
