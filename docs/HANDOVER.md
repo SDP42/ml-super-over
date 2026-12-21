@@ -20,3 +20,10 @@
 ## Not worth trying
 - Venue or team identity features: measured signal is about zero.
 - Fine-tuning a large language model: the inputs are numbers and categories, with no text to exploit.
+
+## Lessons from 21 Dec
+- **Rebuilt-row wicket bias.** A rebuilt 2026 ball whose batter is known is never a wicket (the dismissed batter cannot be recovered from `this_over`). Train the *final* models on real 2022–2025 rows only (`NO26=1`); the rebuilt balls still feed the player features. Our 2025 validation cannot see this bias, because its rows are 2025.
+- **The test samples one innings, then one ball**, so it has more wickets (about 10%) than an average death-over ball (about 8%).
+- **What added to LightGBM:** only TabM (+0.0013 F1 over 4 folds). Logistic regression and extra-trees lowered log loss but not F1. XGBoost, CatBoost, RealMLP, MLP-PLR, TabICL, EBM, one-vs-rest and DART did not help or were too slow.
+- **Signals checked and already captured:** extras come in streaks (25% after an extra vs 3.3%), the captain's field reflects batter power (r = 0.82 with six rate), situational matchups, age and experience. No after-the-ball leaks.
+- **Label-free class weights** (expected macro-F1 on the test probabilities) follow the test's class mix.
