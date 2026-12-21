@@ -13,12 +13,12 @@ import optuna
 from train_gbm import P1, build
 
 d, X, y, tr, te, _ = build(0)
-dtr = lgb.Dataset(X[tr], y[tr], free_raw_data=False)
+dtr = lgb.Dataset(X[tr], y[tr], free_raw_data=False, params={"feature_pre_filter": False})
 dva = lgb.Dataset(X[te], y[te], reference=dtr)
 
 
 def objective(t):
-    p = {**P1, "learning_rate": 0.08, "num_threads": 4, "verbose": -1,
+    p = {**P1, "learning_rate": 0.08, "num_threads": 8, "verbose": -1,
          "num_leaves": t.suggest_int("num_leaves", 8, 96, log=True),
          "min_data_in_leaf": t.suggest_int("min_data_in_leaf", 50, 2000, log=True),
          "feature_fraction": t.suggest_float("feature_fraction", 0.1, 0.7),
@@ -40,7 +40,7 @@ if __name__ == "__main__":
     s.enqueue_trial({"num_leaves": 24, "min_data_in_leaf": 300, "feature_fraction": 0.3, "bagging_fraction": 0.8,
                      "lambda_l2": 10, "lambda_l1": 1e-3, "min_gain_to_split": 0, "path_smooth": 0})
     t0 = time.time()
-    s.optimize(objective, n_trials=int(sys.argv[1]) if len(sys.argv) > 1 else 25,
+    s.optimize(objective, catch=(Exception,), n_trials=int(sys.argv[1]) if len(sys.argv) > 1 else 25,
                callbacks=[lambda st, tr: print(f"trial {tr.number} logloss {tr.value:.4f} best {st.best_value:.4f} "
                                                f"{time.time() - t0:.0f}s", flush=True)])
     print("best", s.best_value, s.best_params, s.best_trial.user_attrs)
