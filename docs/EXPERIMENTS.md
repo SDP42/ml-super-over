@@ -35,3 +35,9 @@ Scores are macro-F1 on 2025 matches (folds 0 and 1 of 4, about 32,000 deliveries
 | 13 | LightGBM, up to 2500 rounds, early stopping | 1.2660 | 0.4342 | still peaks near round 585, so 600 is enough |
 | 14 | LightGBM, 48 leaves | 1.2679 | 0.4311 | worse |
 | 15 | LightGBM + ground, dew, ball-number history | 1.2668 | 0.4340 | no gain, kept out (`RUNNING` in features.py) |
+| 16 | Neural net, current features | 1.2824 | 0.4291 | candidate_nn.csv |
+| 17 | Blend LightGBM 0.6 + neural net 0.4 | 1.2625 | 0.4354 | candidate_gbm_nn.csv, no real gain |
+| 18 | TabICLv2 pretrained, Colab T4, 40K context rows | 1.2857 | 0.4243 | worse; blend 70/30 with LightGBM gives 0.4328 (Colab's LightGBM 0.4327). Dropped |
+| 19 | **LightGBM + 2026 season form** (`form.py`) | **1.2562** | **0.4378** | biggest gain since player history. submission_3_form |
+
+Season form: every test row shows the players' match figures so far (overs 1-15 included). Across 30,000 test matches that is each player's 2026 record, including debutants. Train uses one random visible row per match, so it sees the same kind of evidence, and the row's own match is always left out.
