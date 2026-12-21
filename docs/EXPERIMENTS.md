@@ -45,3 +45,9 @@ Scores are macro-F1 on 2025 matches (folds 0 and 1 of 4, about 32,000 deliveries
 Lesson: `submit.py` now refuses a file whose predicted class shares differ from validation by more than 3 points. That check is what caught experiment 19.
 
 Season form idea: every test row shows the players' match figures so far (overs 1-15 included). Across 30,000 test matches that is each player's 2026 record, including debutants. Train uses one random visible row per match, so it sees the same kind of evidence, and the row's own match is always left out.
+
+| File | Model | Validation | Public | Class weights (dot, single, double, four, six, wicket, extra) |
+|---|---|---|---|---|
+| submission_2.csv | experiment 21 (form, leak fixed, counts scaled), 3 seeds | 0.4356 | pending | 0.631, 0.705, 1.607, 1.125, 0.758, 1.144, 1.433 |
+
+Why submission 2 despite no validation gain: validation sees 2025 form from about 1,150 matches, while test sees 2026 form from 30,000. The public score tells us whether that denser information helps.

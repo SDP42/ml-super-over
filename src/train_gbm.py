@@ -14,7 +14,7 @@ from form import form_features
 from features import CORE, MATCHUP, RUNNING, encode
 from metric import honest_score, macro_f1
 
-USE_FORM = False
+USE_FORM = True  # on for submission 2: neutral on validation, 2026 form is 26x denser on test
 P0 = dict(objective="multiclass", num_class=7, learning_rate=0.08, num_leaves=31, min_data_in_leaf=200,
           feature_fraction=0.5, bagging_fraction=0.8, bagging_freq=1, lambda_l2=10, verbose=-1, num_threads=8, seed=1)
 P1 = {**P0, "learning_rate": 0.03, "num_leaves": 24, "min_data_in_leaf": 300, "feature_fraction": 0.3}
