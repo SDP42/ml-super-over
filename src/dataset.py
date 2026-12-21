@@ -33,6 +33,8 @@ def assemble(val_fold=None, n_val_folds=4):
         fold = d.match_id.map(f).fillna(-1).values
         target = fold == val_fold
         d.loc[(fold >= 0) & ~target, "fielders_out"] = np.nan
+    size = venues.boundary_m.reindex(d.venue_id).values
+    d["ground"] = np.select([size < 66, size < 71], ["short", "mid"], "long")
     y = d.label.map(L2I).fillna(-1).astype(int).values
     X = base_features(d, players, venues)
     return d, X, y, ~target, target, players

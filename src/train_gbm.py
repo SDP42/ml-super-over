@@ -8,9 +8,9 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
-from data import ART, LABELS
+from data import ART, LABELS, load
 from dataset import assemble, inner_folds
-from features import CORE, MATCHUP, encode
+from features import CORE, MATCHUP, RUNNING, encode
 from metric import honest_score, macro_f1
 
 P0 = dict(objective="multiclass", num_class=7, learning_rate=0.08, num_leaves=31, min_data_in_leaf=200,
@@ -53,6 +53,20 @@ def build(val_fold):
     out = d, X, y, tr, te, p0
     pd.to_pickle(out, f)
     return out
+
+
+def build_running(val_fold):
+    """Extra block for doubles and extras, cached apart so older tables stay valid."""
+    f = ART / f"running_{'test' if val_fold is None else val_fold}.pkl"
+    if f.exists():
+        return pd.read_pickle(f)
+    d, X, y, tr, te, p0 = build(val_fold)
+    _, _, players, venues = load()
+    size = venues.boundary_m.reindex(d.venue_id).values
+    d = d.assign(ground=np.select([size < 66, size < 71], ["short", "mid"], "long"))
+    E = encode(RUNNING, d, y, p0, inner_folds(d.group), tr, players)
+    E.to_pickle(f)
+    return E
 
 
 def run(val_fold, rounds=600, seeds=1):

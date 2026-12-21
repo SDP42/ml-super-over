@@ -103,6 +103,10 @@ def key_frame(d, players):
     k["hand"] = players.bat_hand.reindex(d.batter_id).values
     k["role"] = players.role.reindex(d.batter_id).values
     k["settled"] = pd.cut(d.batter_balls, [-1, 3, 10, 20, 999]).cat.codes.values
+    k["dew"] = d.dew.values
+    k["ball"] = d.ball.values
+    if "ground" in d:
+        k["ground"] = d.ground.values
     return k
 
 
@@ -116,6 +120,10 @@ CORE = [("batE", ("batter_id",), 60), ("bowlE", ("bowler_id",), 60),
 MATCHUP = [("batStyleE", ("batter_id", "style"), 40), ("batPlanE", ("batter_id", "field_plan"), 40),
            ("batSettledE", ("batter_id", "settled"), 40), ("bowlRoleE", ("bowler_id", "role"), 60),
            ("batStylePlanE", ("batter_id", "style", "field_plan"), 25)]
+# aimed at the weakest classes: running twos depends on ground size, extras on the bowler's grip and form
+RUNNING = [("batGroundE", ("batter_id", "ground"), 40), ("nsGroundE", ("non_striker_id", "ground"), 60),
+           ("bowlDewE", ("bowler_id", "dew"), 60), ("bowlBallE", ("bowler_id", "ball"), 80),
+           ("bowlPlanE", ("bowler_id", "field_plan"), 60)]
 
 
 def encode(specs, d, y, p, fold, hist_mask, players):
