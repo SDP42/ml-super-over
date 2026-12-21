@@ -80,3 +80,6 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 40 | 2025 fold 0, LightGBM trained with the rebuilt 2026 balls added (as the final test model already is) | 1.2656 | 0.4393 | fold-0 baseline without them: 1.2683 / 0.4349. The rebuilt balls help |
 | 41 | Same, with batter and non-striker blanked on every rebuilt row ("masked") | 1.2667 | 0.4353 | worse than unmasked: the shortcut does not hurt genuine rows, so keep the rows unmasked |
 | 42 | 2025 fold 0, rebuilt 2026 balls weighted 3x | 1.2681 | 0.4398 | log loss worse than weight 1 (1.2656); F1 gap is noise. Keep weight 1 |
+| 43 | One-vs-rest LightGBM (7 binary models), fold 0 | 1.2692 | 0.4370 | 3-seed LightGBM on fold 0: 1.2674 / 0.4378 |
+| 44 | DART LightGBM, fold 0 | 1.2733 | 0.4346 | worse |
+| 45 | Fold-0 stacks and geometric blends of 3-seed LightGBM, RealMLP, one-vs-rest, DART | 1.2666–1.2715 | 0.4319–0.4378 | none beats 3-seed LightGBM alone on fold 0 (0.4378). The logistic stack is worse within one fold, so the 4-fold +0.0013 is partly fold calibration |
