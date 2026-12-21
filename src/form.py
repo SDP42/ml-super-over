@@ -5,6 +5,9 @@ the bowler's runs, balls and wickets in that match (overs 1-15 included). Over 3
 matches this gives each player's 2026 record. The same is built for train from one random
 visible row per match, so train and test see the same kind of evidence.
 The row's own match is always left out.
+
+Only rates are used, never ball counts: the test season has about 30,000 matches against
+about 1,150 per train season, so counts are 30 times larger on test and break the model.
 """
 import numpy as np
 import pandas as pd
@@ -35,7 +38,8 @@ def form_features(d, is_test_row, players):
         tot = t.groupby(keys)[cols].sum()
         per = t.groupby(keys + ["m"])[cols].sum()
         q = pd.DataFrame({"p": d[who].values, "s": d.season.values, "m": own})
-        a = tot.reindex(pd.MultiIndex.from_frame(q[keys])).fillna(0).values
+        idx = pd.MultiIndex.from_frame(q[keys]) if by_season else pd.Index(q.p)
+        a = tot.reindex(idx).fillna(0).values
         b = per.reindex(pd.MultiIndex.from_frame(q[keys + ["m"]])).fillna(0).values
         return pd.DataFrame(a - b, columns=[f"{name}_{c}" for c in cols])
 
@@ -43,10 +47,8 @@ def form_features(d, is_test_row, players):
     econ = players.career_economy.reindex(d.bowler_id).values / 6
     for by_season, tag in ((True, "Season"), (False, "All")):
         B = agg(bat, "batter_id", ["r", "b"], by_season, f"bat{tag}")
-        out[f"bat{tag}_balls"] = B.iloc[:, 1].values
         out[f"bat{tag}_sr"] = (B.iloc[:, 0] + 60 * np.nan_to_num(sr, nan=1.25)).values / (B.iloc[:, 1] + 60).values
         W = agg(bowl, "bowler_id", ["r", "b", "w"], by_season, f"bowl{tag}")
-        out[f"bowl{tag}_balls"] = W.iloc[:, 1].values
         out[f"bowl{tag}_rpb"] = (W.iloc[:, 0] + 60 * np.nan_to_num(econ, nan=1.35)).values / (W.iloc[:, 1] + 60).values
         out[f"bowl{tag}_wpb"] = (W.iloc[:, 2] + 3).values / (W.iloc[:, 1] + 60).values
     return pd.DataFrame(out).astype("float32")

@@ -30,4 +30,6 @@ out = ROOT / "submissions" / f"{name}.csv"
 sub.to_csv(out, index=False)
 cvd = pd.Series(np.array(LABELS)[(np.log(p) + cw).argmax(1)]).value_counts(normalize=True)
 print(pd.DataFrame({"test share": sub.label.value_counts(normalize=True), "cv share": cvd}).round(3))
-print("wrote", out)
+shift = (pd.Series(sub.label).value_counts(normalize=True) - cvd).abs().max()
+print("wrote", out, f"(largest class share gap test vs cv: {shift:.3f})")
+assert shift < 0.03, "test predictions look unlike validation: check for a train/test feature mismatch"
