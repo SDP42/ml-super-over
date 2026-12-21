@@ -28,3 +28,10 @@ Scores are macro-F1 on 2025 matches (folds 0 and 1 of 4, about 32,000 deliveries
 - Doubles (F1 0.23) and extras (F1 0.32) are the weakest classes. See `src/report.py`.
 - Not done yet: XGBoost, hyperparameter tuning, a Colab notebook.
 - TabICLv2, a pretrained model for tables, on a Colab T4. Confirm its weight licence first. Recent TabPFN weights are non-commercial, so avoid them in a prize contest.
+
+## 21 Dec
+| # | Model | Log loss | Macro-F1 | Notes |
+|---|---|---|---|---|
+| 13 | LightGBM, up to 2500 rounds, early stopping | 1.2660 | 0.4342 | still peaks near round 585, so 600 is enough |
+| 14 | LightGBM, 48 leaves | 1.2679 | 0.4311 | worse |
+| 15 | LightGBM + ground, dew, ball-number history | 1.2668 | 0.4340 | no gain, kept out (`RUNNING` in features.py) |
