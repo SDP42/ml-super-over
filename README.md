@@ -79,3 +79,13 @@ python make_final.py submission_6_team_blend 0.5 ../submissions/team_inputs/FINA
     ../submissions/team_inputs/FINAL_sub9_oof2025_probs.csv gbm=0.081 xgb=0.05 gbm2=0.151 sightd=0.215 \
     tabm=0.103 tabm7=0.065 tabm11=0.146 tabm23=0.05 sg2=0.138
 ```
+
+### Submission 7 (three-pipeline blend, final)
+
+v4 (team branch `captain-features-rebuilt-bias-fix`, public 0.4559) 0.5 + FINAL_sub9 0.25 + our 9-model blend 0.25,
+geometric, then label-free class weights. Inputs are in `submissions/team_inputs/`; our model files come from the
+submission 5 commands above.
+
+```bash
+cd src && python make_final3.py
+```
