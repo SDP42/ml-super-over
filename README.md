@@ -60,3 +60,21 @@ The 4-fold validation of the LightGBM + TabM blend: `python src/train_pytabkit.p
 - [Data insights](docs/DATA_INSIGHTS.md): trends that drive the features
 - [Experiment log](docs/EXPERIMENTS.md): every model tried, scores, class weights, next ideas
 - [Handover](docs/HANDOVER.md): how it works, contest rules, what to avoid
+
+## Final upload (21 Dec, 21:00): `submissions/candidate_v4_tabm50_3seeds.csv`
+
+Geometric 50/50 blend of the teammate's v4 probabilities (LightGBM + neural net, public 0.4559, branch `captain-features-rebuilt-bias-fix`) and our corrected TabM averaged over seeds 0, 1 and 3, with label-free class weights.
+
+Why: on 2025 scored the test-like way (8–10 honest half-splits by match), adding TabM 50/50 to the teammate's captain-feature LightGBM raised macro-F1 from 0.4474 to 0.4508 (experiments #80, #82). Seed 2 was left out because it trained to epoch 146 and became overconfident.
+
+Reproduce:
+```bash
+# 1. v4 probabilities: on branch captain-features-rebuilt-bias-fix, run
+#    python src/captain.py && python src/train_final.py submission_4 4 && python src/train_final_nn.py submission_5 submission_4 5 0.4
+#    which writes v4_blend_probabilities.csv
+# 2. corrected TabM, one run per seed (GPU recommended):
+for s in 0 1 3; do NO26=1 SEED=$s TEST_OUT=test_tabm_no26_s$s.npz python src/train_pytabkit.py tabm full; done
+# 3. blend
+python src/blend_v4_tabm.py v4_blend_probabilities.csv 0.5 candidate_v4_tabm50_3seeds.csv \
+  artifacts/test_tabm_no26_s0.npz artifacts/test_tabm_no26_s1.npz artifacts/test_tabm_no26_s3.npz
+```
