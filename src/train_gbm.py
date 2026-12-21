@@ -17,7 +17,7 @@ from metric import honest_score, macro_f1
 
 USE_FORM = False  # submission 2 used it: public 0.4483 vs 0.4494 without, so off
 P0 = dict(objective="multiclass", num_class=7, learning_rate=0.08, num_leaves=31, min_data_in_leaf=200,
-          feature_fraction=0.5, bagging_fraction=0.8, bagging_freq=1, lambda_l2=10, verbose=-1, num_threads=8, seed=1)
+          feature_fraction=0.5, bagging_fraction=0.8, bagging_freq=1, lambda_l2=10, verbose=-1, num_threads=int(os.environ.get("THREADS", 8)), seed=1)
 P1 = {**P0, "learning_rate": 0.03, "num_leaves": 24, "min_data_in_leaf": 300, "feature_fraction": 0.3}
 
 
@@ -91,6 +91,10 @@ def run(val_fold, rounds=600, seeds=1):
     w = None
     if os.environ.get("DECAY"):  # experiment: weight seasons by DECAY ** (2026 - season)
         w = float(os.environ["DECAY"]) ** (2026 - d.season.values[tr])
+    if os.environ.get("CW"):  # experiment: class-balanced training weights (1/prior)**CW, aimed at macro-F1
+        prior = np.bincount(y[tr], minlength=7) / tr.sum()
+        cw = (1 / prior[y[tr]]) ** float(os.environ["CW"])
+        w = cw / cw.mean() if w is None else w * cw / cw.mean()
     dtr = lgb.Dataset(X2[tr], y[tr], weight=w, free_raw_data=False)
     valid = [lgb.Dataset(X2[te], y[te], reference=dtr)] if val_fold is not None else []
     ps = []
@@ -118,7 +122,7 @@ if __name__ == "__main__":
             p = np.concatenate([r[i] for r in R])
             ll = -np.log(p[np.arange(len(y)), y]).mean()
             print(f"{name}: logloss {ll:.4f} macro-F1 {honest_score(y, p, g):.4f} (argmax {macro_f1(y, p.argmax(1)):.4f})")
-        np.savez(ART / ("cv_gbm2026.npz" if sys.argv[1] == "cv2026" else "cv_gbm.npz"), id=np.concatenate([r[0].id.values for r in R]).astype(str), y=y, p=p, g=g.astype(str))
+        np.savez(ART / ("cv_gbm2026.npz" if sys.argv[1] == "cv2026" else os.environ.get("OUT", "cv_gbm.npz")), id=np.concatenate([r[0].id.values for r in R]).astype(str), y=y, p=p, g=g.astype(str))
     else:
         d, _, _, p = run(None, seeds=3)
         np.savez(ART / "test_gbm.npz", id=d.id.values.astype(str), p=p)
