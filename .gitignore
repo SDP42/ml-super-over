@@ -8,3 +8,4 @@ ml-super-over-dataset/
 *.zip
 artifacts/
 catboost_info/
+colab_upload/
