@@ -22,7 +22,7 @@ Scores are macro-F1 on 2025 matches (folds 0 and 1 of 4, about 32,000 deliveries
 
 | File | Model | Validation | Public | Class weights (dot, single, double, four, six, wicket, extra) |
 |---|---|---|---|---|
-| submission_1.csv | experiment 8, 3 seeds, 600 trees | 0.4351 | not uploaded yet | 0.597, 0.707, 1.661, 1.023, 0.862, 1.101, 1.470 |
+| submission_1.csv | experiment 8, 3 seeds, 600 trees | 0.4351 | 0.4494 (7th of 14 at 11:15 AM, leader 0.4590) | 0.597, 0.707, 1.661, 1.023, 0.862, 1.101, 1.470 |
 
 ## Next
 - Doubles (F1 0.23) and extras (F1 0.32) are the weakest classes. See `src/report.py`.
