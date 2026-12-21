@@ -72,8 +72,14 @@ def build_running(val_fold):
     return E
 
 
+TUNED = dict(num_leaves=8, min_data_in_leaf=784, feature_fraction=0.572, bagging_fraction=0.959, lambda_l2=47.5,
+             lambda_l1=0.043, min_gain_to_split=0.256, path_smooth=31.5)  # Optuna, 2025 fold 0 (experiment 30)
+
+
 def run(val_fold, rounds=600, seeds=1):
     t = time.time()
+    params = {**P1, **TUNED} if os.environ.get("TUNED") else P1
+    rounds = int(os.environ.get("ROUNDS", rounds))
     d, X2, y, tr, te, p0 = build(val_fold)
     if USE_FORM:  # off: no real gain once the own-match leak and the count scale are fixed (experiments 19-21)
         X2 = pd.concat([X2, form_features(d, te if val_fold is None else np.zeros(len(d), bool), load()[2])], axis=1)
@@ -90,7 +96,7 @@ def run(val_fold, rounds=600, seeds=1):
     ps = []
     for s in range(seeds):
         log = {}
-        m = lgb.train({**P1, "seed": s + 1}, dtr, rounds, valid_sets=valid,
+        m = lgb.train({**params, "seed": s + 1}, dtr, rounds, valid_sets=valid,
                       callbacks=[lgb.record_evaluation(log), lgb.log_evaluation(0)])
         if valid:
             c = log["valid_0"]["multi_logloss"]
