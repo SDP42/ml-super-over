@@ -113,6 +113,11 @@ def run(val_fold, rounds=600, seeds=1):
     w = None
     if os.environ.get("DECAY"):  # experiment: weight seasons by DECAY ** (2026 - season)
         w = float(os.environ["DECAY"]) ** (2026 - d.season.values[tr])
+    if os.environ.get("TESTW"):  # teammate's recipe: weight each ball like the test samples it (1 innings, then 1 ball)
+        key = d.group.astype(str).values + "_" + d.innings.astype(str).values
+        n = pd.Series(key).map(pd.Series(key).value_counts()).values
+        tw = (1.0 / n)[tr]; tw = tw / tw.mean()
+        w = tw if w is None else w * tw
     if os.environ.get("W26"):  # experiment: weight the rebuilt 2026 balls W26 times
         w26 = np.where(d.season.values[tr] == 2026, float(os.environ["W26"]), 1.0)
         w = w26 if w is None else w * w26
