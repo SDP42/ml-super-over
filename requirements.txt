@@ -8,3 +8,4 @@ optuna
 scipy
 pyarrow
 torch
+pytabkit
