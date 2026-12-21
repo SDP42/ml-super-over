@@ -125,7 +125,7 @@ def run(val_fold, rounds=600, seeds=1):
     ps = []
     for s in range(seeds):
         log = {}
-        m = lgb.train({**params, "seed": s + 1}, dtr, rounds, valid_sets=valid,
+        m = lgb.train({**params, "seed": s + 1 + int(os.environ.get("SEED_OFFSET", 0))}, dtr, rounds, valid_sets=valid,
                       callbacks=[lgb.record_evaluation(log), lgb.log_evaluation(0)])
         if valid:
             c = log["valid_0"]["multi_logloss"]
