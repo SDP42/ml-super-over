@@ -83,3 +83,6 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 43 | One-vs-rest LightGBM (7 binary models), fold 0 | 1.2692 | 0.4370 | 3-seed LightGBM on fold 0: 1.2674 / 0.4378 |
 | 44 | DART LightGBM, fold 0 | 1.2733 | 0.4346 | worse |
 | 45 | Fold-0 stacks and geometric blends of 3-seed LightGBM, RealMLP, one-vs-rest, DART | 1.2666–1.2715 | 0.4319–0.4378 | none beats 3-seed LightGBM alone on fold 0 (0.4378). The logistic stack is worse within one fold, so the 4-fold +0.0013 is partly fold calibration |
+| 46 | Test-sampling check: test is ~one ball per innings (innings 50/50 vs 54/46 in train; more over-16 and late-wicket rows) | – | – | – |
+| 47 | Class weights tuned on 2025 rows reweighted to the test's innings x over x wickets mix | – | 0.4432 vs 0.4431 | no gain from re-tuning; test-like rows score ~0.003 higher, which explains part of the public > CV offset |
+| 48 | TabM fold 0 blended with 3-seed LightGBM (60/30 + 10% RealMLP, geometric) | 1.2658 | 0.4374 | log loss improves 0.0016 over LightGBM (1.2674); F1 on one fold is noise. Waiting for 4 folds |
