@@ -25,8 +25,11 @@ def model(name):
     if name == "realmlp":
         from pytabkit import RealMLP_TD_Classifier
         return RealMLP_TD_Classifier(**kw)
-    from pytabkit import TabM_D_Classifier
-    return TabM_D_Classifier(**kw)
+    if name == "tabm":
+        from pytabkit import TabM_D_Classifier
+        return TabM_D_Classifier(**kw)
+    import pytabkit  # any other pytabkit class by name, e.g. MLP_PLR_D_Classifier
+    return getattr(pytabkit, name)(**kw)
 
 
 def prep(X):
