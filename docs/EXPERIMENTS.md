@@ -111,3 +111,5 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 71 | **Corrected final**: 6-seed LightGBM + TabM, both trained without rebuilt 2026 balls, geometric 50/50, label-free class weights (`final_no26.py` on Colab) | – | – | mean wicket probability 9.2%; predicted shares dot 31.2, single 24.1, four 11.6, six 11.0, wicket 9.5, double 7.7, extra 5.0 |
 | 72 | Teammate file FINAL_sub9_lgb5_xgb4.csv | – | – | valid; 96.7% agreement with sub7_v2_masked (public 0.4517), so the same pipeline with LightGBM ×5 + XGBoost ×4; 9.5% wickets |
 | 73 | Mitra-v2 (autogluon/mitra-classifier-2, Apache-2.0), no fine-tuning, 8,192-row stratified context, top 64 features by LightGBM gain, Colab T4, fold 0 | running | – | – |
+| 74 | Majority vote of 3 models (labels only) on 2025, honest half-splits | – | best single 0.4404 → vote of gbm/linear/RealMLP **0.4418**; vote of 5: 0.4412 | voting diverse models adds ~+0.0014 |
+| 75 | Vote of teammate v3_final + our corrected final_no26 + teammate sub9 (ties go to v3) → `vote_v3_no26_sub9.csv` | – | – | changes 3.1% of v3's labels; wicket 9.6%. Alternative with sub4: `vote_v3_no26_sub4.csv` (4.4% changed) |
