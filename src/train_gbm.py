@@ -92,6 +92,9 @@ def run(val_fold, rounds=600, seeds=1):
     w = None
     if os.environ.get("DECAY"):  # experiment: weight seasons by DECAY ** (2026 - season)
         w = float(os.environ["DECAY"]) ** (2026 - d.season.values[tr])
+    if os.environ.get("W26"):  # experiment: weight the rebuilt 2026 balls W26 times
+        w26 = np.where(d.season.values[tr] == 2026, float(os.environ["W26"]), 1.0)
+        w = w26 if w is None else w * w26
     if os.environ.get("CW"):  # experiment: class-balanced training weights (1/prior)**CW, aimed at macro-F1
         prior = np.bincount(y[tr], minlength=7) / tr.sum()
         cw = (1 / prior[y[tr]]) ** float(os.environ["CW"])
