@@ -79,3 +79,4 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 39 | TabM (pytabkit) on the Colab T4, folds 0–2 | 1.2703 / 1.2668 / 1.2516 | – | best non-tree model so far; Colab runtime then hit its limit and the GPU quota ran out. Rerunning on the Mac GPU (30 epochs, batch 1024) |
 | 40 | 2025 fold 0, LightGBM trained with the rebuilt 2026 balls added (as the final test model already is) | 1.2656 | 0.4393 | fold-0 baseline without them: 1.2683 / 0.4349. The rebuilt balls help |
 | 41 | Same, with batter and non-striker blanked on every rebuilt row ("masked") | 1.2667 | 0.4353 | worse than unmasked: the shortcut does not hurt genuine rows, so keep the rows unmasked |
+| 42 | 2025 fold 0, rebuilt 2026 balls weighted 3x | 1.2681 | 0.4398 | log loss worse than weight 1 (1.2656); F1 gap is noise. Keep weight 1 |
