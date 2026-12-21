@@ -121,3 +121,4 @@ Why submission 2 despite no validation gain: validation sees 2025 form from abou
 | 81 | v4 probabilities 0.65 + corrected TabM 0.35 (seeds 0–1 averaged) → candidate_v4_tabm35_2seeds.csv | – | – | agrees 96.3% with v4; wicket 9.6% |
 | 82 | Mix check on teammate LightGBM + TabM + RealMLP, 2025 test-like, 10 new honest half-splits (seed 7), label-free weights | – | LGB 0.4474; .65/.35 TabM 0.4498; **.5/.5 TabM 0.4508**; .4/.3/.3 with RealMLP 0.4514 (±0.0009) | TabM 50/50 confirmed; RealMLP adds +0.0006, within one standard error |
 | 83 | v4 probabilities 0.5 + TabM 0.5 (seeds 0–1) → candidate_v4_tabm50_2seeds.csv | – | – | recommended final upload; agrees 95.1% with v4 |
+| 84 | Temperature calibration of the LightGBM + TabM 50/50 blend before label-free weights (x0.85–1.2), 2025 test-like | x1.00 best: 1.2438 | x1.00 **0.4508**; x0.95 0.4502; x1.05 0.4502; x0.85 0.4499 | the blend is already calibrated; no change |
