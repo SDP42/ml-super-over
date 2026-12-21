@@ -1,3 +1,4 @@
+import os
 """Assemble model tables.
 
 mode "cv":   rows = all train deliveries. 2025 is the validation season, split in folds by match.
@@ -42,6 +43,11 @@ def assemble(val_fold=None, n_val_folds=4):
         fold = d.match_id.map(f).fillna(-1).values
         target = fold == val_fold
         d.loc[(fold >= 0) & ~target, "fielders_out"] = np.nan
+        if os.environ.get("HIST"):  # experiment: add the rebuilt 2026 balls to training for 2025 validation
+            hist = reconstruct(test)
+            hist["group"] = hist.src_id
+            d = pd.concat([d, hist], ignore_index=True)
+            target = np.r_[target, np.zeros(len(hist), bool)]
     size = venues.boundary_m.reindex(d.venue_id).values
     d["ground"] = np.select([size < 66, size < 71], ["short", "mid"], "long")
     y = d.label.map(L2I).fillna(-1).astype(int).values

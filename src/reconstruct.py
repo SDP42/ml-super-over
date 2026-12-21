@@ -1,3 +1,4 @@
+import os
 """Rebuild the earlier deliveries of an over from a single row.
 
 `this_over` lists the outcomes already seen in the over. Strike rotation and the
@@ -53,7 +54,10 @@ def reconstruct(d):
         cur["label"] = last.map(TOK2LAB)
         cur["id"] = cur.src_id + "_" + cur.delivery.astype(str)
         out.append(cur.drop(columns="_tok").copy())
-    return pd.concat(out, ignore_index=True)
+    h = pd.concat(out, ignore_index=True)
+    if os.environ.get("MASK"):  # blank batter/non-striker on every rebuilt row, so a missing batter no longer signals a wicket
+        h[["batter_id", "batter_runs", "batter_balls", "non_striker_id", "non_striker_runs", "non_striker_balls"]] = np.nan
+    return h
 
 
 if __name__ == "__main__":

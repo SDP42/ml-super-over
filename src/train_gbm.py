@@ -34,7 +34,8 @@ def context_oof(X, y, tr, te, fold):
 
 def mixed_block(*args):
     """Run mixed.py in its own process: LightGBM and PyTorch deadlock when sharing one on macOS."""
-    a, b = ART / "mixed_in.pkl", ART / "mixed_out.pkl"
+    t = os.environ.get("TAG", "")
+    a, b = ART / f"mixed_in{t}.pkl", ART / f"mixed_out{t}.pkl"
     pd.to_pickle(args, a)
     subprocess.run([sys.executable, "-W", "ignore", str(Path(__file__).with_name("mixed.py")), str(a), str(b)], check=True)
     out = pd.read_pickle(b)
@@ -45,7 +46,7 @@ def mixed_block(*args):
 def build(val_fold):
     """Full feature table, cached on disk because both model families use it."""
     ART.mkdir(exist_ok=True)
-    f = ART / f"table_{'test' if val_fold is None else val_fold}.pkl"
+    f = ART / f"table_{'test' if val_fold is None else val_fold}{os.environ.get('TAG', '')}.pkl"
     if f.exists():
         return pd.read_pickle(f)
     d, X, y, tr, te, players = assemble(val_fold)
@@ -60,7 +61,7 @@ def build(val_fold):
 
 def build_running(val_fold):
     """Extra block for doubles and extras, cached apart so older tables stay valid."""
-    f = ART / f"running_{'test' if val_fold is None else val_fold}.pkl"
+    f = ART / f"running_{'test' if val_fold is None else val_fold}{os.environ.get('TAG', '')}.pkl"
     if f.exists():
         return pd.read_pickle(f)
     d, X, y, tr, te, p0 = build(val_fold)
